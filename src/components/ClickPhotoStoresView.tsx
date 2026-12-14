@@ -9,6 +9,10 @@ import {
 } from 'react';
 import {
   APIProvider,
+  Map as GoogleMap,
+  AdvancedMarker,
+  Pin,
+  InfoWindow,
   useMap,
   useMapsLibrary,
 } from '@vis.gl/react-google-maps';
@@ -21,6 +25,11 @@ import {
   CheckCircle2,
   X,
   RefreshCw,
+  LocateFixed,
+  ShieldCheck,
+  Plus,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import type {
   ClientAccount,
@@ -89,6 +98,7 @@ interface GmpSelectEvent extends Event {
   };
 }
 
+const DEFAULT_CENTER = { lat: 20.5937, lng: 78.9629 };
 const PHOTO_CATEGORIES: PhotoCategory[] = [
   'Storefront',
   'POS Display',
@@ -195,11 +205,25 @@ function PlacesAutocompleteInput({ onPlacePicked }: PlacesAutocompleteInputProps
 }
 
 interface StoreMapControllerProps {
+  stores: StoreLocation[];
+  selectedStore: StoreLocation | null;
+  pendingPlace: DiscoveredPlace | null;
+  searchResults: DiscoveredPlace[];
+  userLocation: { lat: number; lng: number } | null;
+  showMap: boolean;
+  onSelectStore: (store: StoreLocation | null) => void;
   onAddDiscoveredPlace: (place: DiscoveredPlace) => void;
   onSearchResults: (results: DiscoveredPlace[]) => void;
 }
 
 function StoreMapCanvas({
+  stores,
+  selectedStore,
+  pendingPlace,
+  searchResults,
+  userLocation,
+  showMap,
+  onSelectStore,
   onAddDiscoveredPlace,
   onSearchResults,
 }: StoreMapControllerProps) {
@@ -208,6 +232,21 @@ function StoreMapCanvas({
   const [searchQuery, setSearchQuery] = useState('');
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState('');
+  const [activeInfoPlace, setActiveInfoPlace] = useState<DiscoveredPlace | null>(null);
+
+  useEffect(() => {
+    if (!map || !selectedStore) return;
+    if (selectedStore.lat !== 0 || selectedStore.lng !== 0) {
+      map.panTo({ lat: selectedStore.lat, lng: selectedStore.lng });
+      map.setZoom(14);
+    }
+  }, [map, selectedStore]);
+
+  useEffect(() => {
+    if (!map || !userLocation) return;
+    map.panTo(userLocation);
+    map.setZoom(13);
+  }, [map, userLocation]);
 
   const handleTextSearch = async (e: FormEvent) => {
     e.preventDefault();
@@ -215,13 +254,23 @@ function StoreMapCanvas({
     setSearching(true);
     setSearchError('');
     try {
-      const request = {
+      const request: {
+        textQuery: string;
+        fields: string[];
+        maxResultCount: number;
+        language: string;
+        region: string;
+        locationBias?: { center: { lat: number; lng: number }; radius: number };
+      } = {
         textQuery: searchQuery.trim(),
         fields: ['id', 'displayName', 'formattedAddress', 'location'],
         maxResultCount: 6,
         language: 'en-IN',
         region: 'in',
       };
+      if (userLocation) {
+        request.locationBias = { center: userLocation, radius: 25000 };
+      }
       const { places } = (await placesLibrary.Place.searchByText(request)) as {
         places?: GmpPlace[];
       };
@@ -249,6 +298,8 @@ function StoreMapCanvas({
     }
   };
 
+  const mappableStores = stores.filter((s) => s.lat !== 0 || s.lng !== 0);
+
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -272,7 +323,7 @@ function StoreMapCanvas({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="e.g. specialty coffee in Indiranagar, Bengaluru"
+                placeholder="e.g. laptop dealer in Koramangala, Bengaluru"
                 className="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-lg bg-white"
               />
             </div>
@@ -293,6 +344,115 @@ function StoreMapCanvas({
         </p>
       )}
 
+      {showMap && (
+        <div className="h-[420px] w-full rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
+          <GoogleMap
+            defaultCenter={
+              userLocation ||
+              (mappableStores[0]
+                ? { lat: mappableStores[0].lat, lng: mappableStores[0].lng }
+                : DEFAULT_CENTER)
+            }
+            defaultZoom={userLocation || mappableStores[0] ? 12 : 5}
+            mapId="DEMO_MAP_ID"
+            internalUsageAttributionIds={['gmp_mcp_codeassist_v1_aistudio']}
+            gestureHandling="greedy"
+            className="w-full h-full"
+          >
+            {userLocation && (
+              <AdvancedMarker position={userLocation} title="Your Current Location">
+                <Pin background="#059669" borderColor="#ffffff" glyphColor="#ffffff" />
+              </AdvancedMarker>
+            )}
+
+            {mappableStores.map((store) => (
+              <AdvancedMarker
+                key={store.id}
+                position={{ lat: store.lat, lng: store.lng }}
+                title={store.name}
+                onClick={() => {
+                  setActiveInfoPlace(null);
+                  onSelectStore(store);
+                }}
+              >
+                <Pin
+                  background={selectedStore?.id === store.id ? '#1e40af' : '#0f172a'}
+                  borderColor="#ffffff"
+                  glyphColor="#ffffff"
+                />
+              </AdvancedMarker>
+            ))}
+
+            {pendingPlace && (
+              <AdvancedMarker
+                position={{ lat: pendingPlace.lat, lng: pendingPlace.lng }}
+                title={pendingPlace.name}
+              >
+                <Pin background="#d97706" borderColor="#ffffff" glyphColor="#ffffff" />
+              </AdvancedMarker>
+            )}
+
+            {searchResults.map((res, idx) => (
+              <AdvancedMarker
+                key={`${res.placeId || res.name}_${idx}`}
+                position={{ lat: res.lat, lng: res.lng }}
+                title={res.name}
+                onClick={() => {
+                  onSelectStore(null);
+                  setActiveInfoPlace(res);
+                }}
+              >
+                <Pin background="#0284c7" borderColor="#ffffff" glyphColor="#ffffff" />
+              </AdvancedMarker>
+            ))}
+
+            {selectedStore && (selectedStore.lat !== 0 || selectedStore.lng !== 0) && (
+              <InfoWindow
+                position={{ lat: selectedStore.lat, lng: selectedStore.lng }}
+                onCloseClick={() => onSelectStore(null)}
+              >
+                <div className="p-1 max-w-[220px] space-y-1">
+                  <p className="text-sm font-semibold text-slate-900">
+                    {selectedStore.name}
+                  </p>
+                  <p className="text-xs text-slate-600">{selectedStore.formattedAddress}</p>
+                  {selectedStore.activeCampaign && (
+                    <p className="text-xs font-medium text-blue-800">
+                      Campaign: {selectedStore.activeCampaign}
+                    </p>
+                  )}
+                </div>
+              </InfoWindow>
+            )}
+
+            {activeInfoPlace && (
+              <InfoWindow
+                position={{ lat: activeInfoPlace.lat, lng: activeInfoPlace.lng }}
+                onCloseClick={() => setActiveInfoPlace(null)}
+              >
+                <div className="p-1 max-w-[220px] space-y-2">
+                  <p className="text-sm font-semibold text-slate-900">
+                    {activeInfoPlace.name}
+                  </p>
+                  <p className="text-xs text-slate-600">
+                    {activeInfoPlace.formattedAddress}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onAddDiscoveredPlace(activeInfoPlace);
+                      setActiveInfoPlace(null);
+                    }}
+                    className="px-2.5 py-1 text-xs font-medium text-white bg-blue-800 rounded-md hover:bg-blue-900"
+                  >
+                    Select to Save Store
+                  </button>
+                </div>
+              </InfoWindow>
+            )}
+          </GoogleMap>
+        </div>
+      )}
     </div>
   );
 }
@@ -324,7 +484,7 @@ export function ClickPhotoStoresView({
     [photos, activeClient]
   );
 
-  // Store Location Map State
+  // Store Location Map, Permissions & Manual Input State
   const [selectedStore, setSelectedStore] = useState<StoreLocation | null>(null);
   const [pendingPlace, setPendingPlace] = useState<DiscoveredPlace | null>(null);
   const [searchResults, setSearchResults] = useState<DiscoveredPlace[]>([]);
@@ -333,6 +493,30 @@ export function ClickPhotoStoresView({
   const [storeStatus, setStoreStatus] = useState<StoreStatus>('active');
   const [savingStore, setSavingStore] = useState(false);
   const [storeNotice, setStoreNotice] = useState('');
+
+  const [showMap, setShowMap] = useState<boolean>(Boolean(mapsApiKey));
+  const [locationPermission, setLocationPermission] = useState<
+    'granted' | 'prompt' | 'denied' | 'unsupported'
+  >('prompt');
+  const [cameraPermission, setCameraPermission] = useState<
+    'granted' | 'prompt' | 'denied' | 'unsupported'
+  >('prompt');
+  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(
+    null
+  );
+  const [locatingGps, setLocatingGps] = useState(false);
+  const [permissionNotice, setPermissionNotice] = useState('');
+
+  // Manual Input Location Form State
+  const [manualName, setManualName] = useState('');
+  const [manualAddress, setManualAddress] = useState('');
+  const [manualManager, setManualManager] = useState('');
+  const [manualCampaign, setManualCampaign] = useState('Flipkart CLT & Refurbished Devices');
+  const [manualStatus, setManualStatus] = useState<StoreStatus>('active');
+  const [manualLat, setManualLat] = useState('');
+  const [manualLng, setManualLng] = useState('');
+  const [savingManualStore, setSavingManualStore] = useState(false);
+  const [manualError, setManualError] = useState('');
 
   // Click Photo Studio State
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -367,6 +551,133 @@ export function ClickPhotoStoresView({
       stopCamera();
     };
   }, [stopCamera]);
+
+  useEffect(() => {
+    if (typeof navigator === 'undefined') return;
+    if (!('geolocation' in navigator)) {
+      setLocationPermission('unsupported');
+    }
+    if (!navigator.permissions?.query) return;
+
+    let geoStatus: PermissionStatus | null = null;
+    let camStatus: PermissionStatus | null = null;
+
+    navigator.permissions
+      .query({ name: 'geolocation' })
+      .then((status) => {
+        geoStatus = status;
+        setLocationPermission(status.state);
+        status.onchange = () => setLocationPermission(status.state);
+      })
+      .catch(() => undefined);
+
+    navigator.permissions
+      .query({ name: 'camera' as PermissionName })
+      .then((status) => {
+        camStatus = status;
+        setCameraPermission(status.state);
+        status.onchange = () => setCameraPermission(status.state);
+      })
+      .catch(() => undefined);
+
+    return () => {
+      if (geoStatus) geoStatus.onchange = null;
+      if (camStatus) camStatus.onchange = null;
+    };
+  }, []);
+
+  const requestLocationPermission = () => {
+    setPermissionNotice('');
+    if (!('geolocation' in navigator)) {
+      setLocationPermission('unsupported');
+      setPermissionNotice('Geolocation is not supported in this browser.');
+      return;
+    }
+    setLocatingGps(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const coords = {
+          lat: Number(pos.coords.latitude.toFixed(6)),
+          lng: Number(pos.coords.longitude.toFixed(6)),
+        };
+        setUserLocation(coords);
+        setLocationPermission('granted');
+        setManualLat(String(coords.lat));
+        setManualLng(String(coords.lng));
+        setPermissionNotice(
+          `Location access granted (${coords.lat}, ${coords.lng}). Coordinates filled below.`
+        );
+        setLocatingGps(false);
+      },
+      (err) => {
+        if (err.code === err.PERMISSION_DENIED) {
+          setLocationPermission('denied');
+          setPermissionNotice(
+            'Location permission blocked. Allow location access in your browser site settings or enter the address manually below.'
+          );
+        } else {
+          setPermissionNotice(
+            'Unable to read GPS signal right now. You can still enter your store address manually below.'
+          );
+        }
+        setLocatingGps(false);
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  };
+
+  const handleSaveManualStore = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!activeClient) return;
+    setManualError('');
+    setStoreNotice('');
+
+    if (manualName.trim().length < 2) {
+      setManualError('Please enter a store or dealer name (at least 2 characters).');
+      return;
+    }
+    if (manualAddress.trim().length < 4) {
+      setManualError('Please enter the store address, area, and city.');
+      return;
+    }
+
+    const parsedLat = manualLat.trim() ? Number(manualLat) : 0;
+    const parsedLng = manualLng.trim() ? Number(manualLng) : 0;
+    if (
+      Number.isNaN(parsedLat) ||
+      Number.isNaN(parsedLng) ||
+      parsedLat < -90 ||
+      parsedLat > 90 ||
+      parsedLng < -180 ||
+      parsedLng > 180
+    ) {
+      setManualError('Please enter valid latitude (-90 to 90) and longitude (-180 to 180).');
+      return;
+    }
+
+    setSavingManualStore(true);
+    try {
+      await onCreateStore({
+        clientId: activeClient.id,
+        placeId: `manual_${Date.now()}`,
+        name: manualName.trim(),
+        formattedAddress: manualAddress.trim(),
+        lat: parsedLat,
+        lng: parsedLng,
+        managerName: manualManager.trim() || 'Store Manager',
+        activeCampaign: manualCampaign.trim() || 'Flipkart CLT & Refurbished Devices',
+        status: manualStatus,
+      });
+      setStoreNotice(`Added "${manualName.trim()}" to ${activeClient.name} store locations.`);
+      setManualName('');
+      setManualAddress('');
+      setManualManager('');
+      setManualLat('');
+      setManualLng('');
+    } finally {
+      setSavingManualStore(false);
+    }
+  };
 
   const startCamera = async () => {
     setCameraError('');
@@ -568,26 +879,147 @@ export function ClickPhotoStoresView({
         </div>
       ) : activeTab === 'stores' ? (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Map & Places API Search */}
+          {/* Permissions, Google Places Search, Interactive Map & Manual Location Entry */}
           <div className="lg:col-span-8 space-y-5">
+            {/* Map & Browser Permissions Control Bar */}
+            <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-start gap-2.5">
+                  <ShieldCheck
+                    className="w-5 h-5 text-blue-800 shrink-0 mt-0.5"
+                    aria-hidden="true"
+                  />
+                  <div>
+                    <h2 className="text-sm font-semibold text-slate-900">
+                      Location & Map Permissions
+                    </h2>
+                    <p className="text-xs text-slate-500">
+                      Grant browser location permission to detect store GPS coordinates and center
+                      Google Maps, or toggle the interactive map view.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={requestLocationPermission}
+                    disabled={locatingGps}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-blue-800 rounded-lg hover:bg-blue-900 disabled:opacity-60 transition-colors whitespace-nowrap"
+                  >
+                    <LocateFixed className="w-3.5 h-3.5" aria-hidden="true" />
+                    {locatingGps ? 'Detecting GPS...' : 'Allow Location Access'}
+                  </button>
+
+                  {mapsApiKey && (
+                    <button
+                      type="button"
+                      onClick={() => setShowMap((prev) => !prev)}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-800 bg-slate-100 rounded-lg hover:bg-slate-200 transition-colors whitespace-nowrap"
+                    >
+                      {showMap ? (
+                        <>
+                          <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />
+                          Hide Map
+                        </>
+                      ) : (
+                        <>
+                          <Eye className="w-3.5 h-3.5" aria-hidden="true" />
+                          Show Map
+                        </>
+                      )}
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-100 text-xs">
+                <div className="flex items-center justify-between bg-slate-50 rounded-lg px-3 py-2">
+                  <span className="text-slate-600">GPS Location</span>
+                  <span
+                    className={`font-medium ${
+                      locationPermission === 'granted'
+                        ? 'text-emerald-700'
+                        : locationPermission === 'denied'
+                          ? 'text-red-700'
+                          : 'text-amber-700'
+                    }`}
+                  >
+                    {locationPermission === 'granted'
+                      ? 'Allowed'
+                      : locationPermission === 'denied'
+                        ? 'Blocked'
+                        : locationPermission === 'unsupported'
+                          ? 'Unavailable'
+                          : 'Prompt'}
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between bg-slate-50 rounded-lg px-3 py-2">
+                  <span className="text-slate-600">Camera Access</span>
+                  <span
+                    className={`font-medium ${
+                      cameraPermission === 'granted'
+                        ? 'text-emerald-700'
+                        : cameraPermission === 'denied'
+                          ? 'text-red-700'
+                          : 'text-slate-700'
+                    }`}
+                  >
+                    {cameraPermission === 'granted'
+                      ? 'Allowed'
+                      : cameraPermission === 'denied'
+                        ? 'Blocked'
+                        : 'Ask on Capture'}
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between bg-slate-50 rounded-lg px-3 py-2">
+                  <span className="text-slate-600">Google Maps API</span>
+                  <span
+                    className={`font-medium ${
+                      mapsApiKey ? 'text-emerald-700' : 'text-amber-700'
+                    }`}
+                  >
+                    {mapsApiKey ? 'Connected' : 'Key Missing'}
+                  </span>
+                </div>
+              </div>
+
+              {permissionNotice && (
+                <p className="text-xs text-slate-700 bg-blue-50 border border-blue-200 rounded-lg px-3 py-2">
+                  {permissionNotice}
+                </p>
+              )}
+            </div>
+
             {mapsApiKey ? (
               <APIProvider apiKey={mapsApiKey} language="en" region="IN">
                 <StoreMapCanvas
+                  stores={clientStores}
+                  selectedStore={selectedStore}
+                  pendingPlace={pendingPlace}
+                  searchResults={searchResults}
+                  userLocation={userLocation}
+                  showMap={showMap}
+                  onSelectStore={setSelectedStore}
                   onAddDiscoveredPlace={setPendingPlace}
                   onSearchResults={setSearchResults}
                 />
               </APIProvider>
             ) : (
-              <div className="h-[420px] rounded-xl border border-slate-200 bg-white flex flex-col items-center justify-center p-8 text-center space-y-2">
-                <MapPin className="w-7 h-7 text-slate-400" aria-hidden="true" />
-                <p className="text-sm font-medium text-slate-900">
-                  Google Maps API key not configured
-                </p>
-                <p className="text-xs text-slate-500 max-w-md">
-                  Set <code className="font-mono">VITE_GOOGLE_MAPS_API_KEY</code> in your Netlify
-                  site environment variables (or AI Studio settings) and redeploy to render
-                  interactive store pins and Places search.
-                </p>
+              <div className="rounded-xl border border-slate-200 bg-white p-5 flex items-start gap-3">
+                <MapPin className="w-5 h-5 text-slate-400 shrink-0 mt-0.5" aria-hidden="true" />
+                <div className="space-y-1">
+                  <p className="text-sm font-medium text-slate-900">
+                    Google Maps API key not configured
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    Set <code className="font-mono">VITE_GOOGLE_MAPS_API_KEY</code> in your Netlify
+                    site environment variables and redeploy to enable interactive map pins and
+                    Places search. You can still input store locations directly below.
+                  </p>
+                </div>
               </div>
             )}
 
@@ -632,6 +1064,154 @@ export function ClickPhotoStoresView({
                 </div>
               </div>
             )}
+
+            {/* Direct Input Store Location Form */}
+            <form
+              onSubmit={handleSaveManualStore}
+              className="bg-white border border-slate-200 rounded-xl p-6 space-y-4"
+            >
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <p className="text-xs font-medium text-blue-800">Direct Store Entry</p>
+                  <h2 className="text-base font-semibold text-slate-900">
+                    Input Store / Dealer Location
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={requestLocationPermission}
+                  disabled={locatingGps}
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-blue-800 hover:underline self-start sm:self-auto"
+                >
+                  <LocateFixed className="w-3.5 h-3.5" aria-hidden="true" />
+                  {locatingGps ? 'Detecting GPS...' : 'Fill My Current GPS Coordinates'}
+                </button>
+              </div>
+
+              {manualError && (
+                <div className="p-3 text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg">
+                  {manualError}
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Store / Dealership Name
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={manualName}
+                    onChange={(e) => setManualName(e.target.value)}
+                    placeholder="Deccan Laptop & Refurbished Mobile Hub"
+                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Store Manager / Contact Name
+                  </label>
+                  <input
+                    type="text"
+                    value={manualManager}
+                    onChange={(e) => setManualManager(e.target.value)}
+                    placeholder="Kavya Iyer"
+                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">
+                  Full Store Address, City & PIN Code
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={manualAddress}
+                  onChange={(e) => setManualAddress(e.target.value)}
+                  placeholder="No. 42, SP Road, Bengaluru, Karnataka 560002"
+                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Partner Category / Campaign
+                  </label>
+                  <select
+                    value={manualCampaign}
+                    onChange={(e) => setManualCampaign(e.target.value)}
+                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white"
+                  >
+                    <option value="Flipkart CLT & Refurbished Devices">
+                      Flipkart CLT & Refurbished Devices
+                    </option>
+                    <option value="Amazon Partner & Global iPhones">
+                      Amazon Partner & Global iPhones
+                    </option>
+                    <option value="Dealer for Laptop">Dealer for Laptop</option>
+                    <option value="Refurbished Mobile">Refurbished Mobile</option>
+                    <option value="Second Hand Mobile">Second Hand Mobile</option>
+                    <option value="Repair Store">Repair Store</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Latitude (Optional)
+                  </label>
+                  <input
+                    type="number"
+                    step="any"
+                    value={manualLat}
+                    onChange={(e) => setManualLat(e.target.value)}
+                    placeholder="12.9716"
+                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg font-mono"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Longitude (Optional)
+                  </label>
+                  <input
+                    type="number"
+                    step="any"
+                    value={manualLng}
+                    onChange={(e) => setManualLng(e.target.value)}
+                    placeholder="77.5946"
+                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg font-mono"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+                <div className="flex items-center gap-2">
+                  <label className="text-xs font-medium text-slate-700">Status:</label>
+                  <select
+                    value={manualStatus}
+                    onChange={(e) => setManualStatus(e.target.value as StoreStatus)}
+                    className="px-3 py-1.5 text-xs border border-slate-200 rounded-lg bg-white"
+                  >
+                    <option value="active">Active</option>
+                    <option value="opening">Opening Soon</option>
+                    <option value="paused">Paused</option>
+                  </select>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={savingManualStore}
+                  className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 text-sm font-medium text-white bg-slate-900 rounded-lg hover:bg-slate-800 disabled:opacity-60 transition-colors whitespace-nowrap"
+                >
+                  <Plus className="w-4 h-4" aria-hidden="true" />
+                  {savingManualStore ? 'Saving Location...' : 'Add Store Location'}
+                </button>
+              </div>
+            </form>
           </div>
 
           {/* Right Sidebar: Save Pending Store + Saved Client Stores List */}
