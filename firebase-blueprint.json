@@ -1,0 +1,510 @@
+{
+  "entities": {
+    "Client": {
+      "title": "Client",
+      "description": "A retail or multi-location marketing client account managed in the portal.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "industry": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "contactEmail": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 120,
+          "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+        },
+        "monthlyBudget": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "onboarding", "paused"]
+        },
+        "primaryChannel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "industry",
+        "contactEmail",
+        "monthlyBudget",
+        "status",
+        "primaryChannel",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Lead": {
+      "title": "Lead",
+      "description": "A captured inbound marketing lead linked to a client account.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "clientId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 120,
+          "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 30
+        },
+        "storeId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "sourceChannel": {
+          "type": "string",
+          "enum": ["Paid Search", "Local SEO", "Social Ads", "Store QR", "Referral", "Direct"]
+        },
+        "campaignName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "status": {
+          "type": "string",
+          "enum": ["new", "qualified", "booked", "converted"]
+        },
+        "estimatedValue": {
+          "type": "number"
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 400
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "clientId",
+        "fullName",
+        "email",
+        "phone",
+        "storeId",
+        "sourceChannel",
+        "campaignName",
+        "status",
+        "estimatedValue",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Campaign": {
+      "title": "Campaign",
+      "description": "Marketing analytics campaign performance record for a client.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "clientId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "channel": {
+          "type": "string",
+          "enum": ["Paid Search", "Local SEO", "Social Ads", "Store QR", "Email"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "paused", "completed"]
+        },
+        "impressions": {
+          "type": "number"
+        },
+        "clicks": {
+          "type": "number"
+        },
+        "leadsCount": {
+          "type": "number"
+        },
+        "conversions": {
+          "type": "number"
+        },
+        "spend": {
+          "type": "number"
+        },
+        "revenue": {
+          "type": "number"
+        },
+        "period": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 30
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "clientId",
+        "name",
+        "channel",
+        "status",
+        "impressions",
+        "clicks",
+        "leadsCount",
+        "conversions",
+        "spend",
+        "revenue",
+        "period",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StoreLocation": {
+      "title": "StoreLocation",
+      "description": "Physical client store location grounded via Google Maps Platform Places API (New).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "clientId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "placeId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "formattedAddress": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 200
+        },
+        "lat": {
+          "type": "number"
+        },
+        "lng": {
+          "type": "number"
+        },
+        "managerName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "activeCampaign": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "opening", "paused"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "clientId",
+        "placeId",
+        "name",
+        "formattedAddress",
+        "lat",
+        "lng",
+        "managerName",
+        "activeCampaign",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StorePhoto": {
+      "title": "StorePhoto",
+      "description": "Clicked or uploaded field marketing photograph linked to a client and store location.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "clientId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "storeId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "storeName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100
+        },
+        "campaignName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "caption": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Storefront",
+            "POS Display",
+            "Signage",
+            "Event",
+            "Merchandising",
+            "Dealer for Laptop",
+            "Refurbished Mobile",
+            "Second Hand Mobile",
+            "Repair Store"
+          ]
+        },
+        "imageUrl": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 300
+        },
+        "capturedVia": {
+          "type": "string",
+          "enum": ["camera", "upload", "studio"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "clientId",
+        "storeId",
+        "storeName",
+        "campaignName",
+        "caption",
+        "category",
+        "imageUrl",
+        "capturedVia",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FieldVisit": {
+      "title": "FieldVisit",
+      "description": "Employee store marketing visit schedule with contact number and store photo updates.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "clientId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "employeeName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "employeePhone": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 30
+        },
+        "storeId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "storeName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "storeAddress": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "contactNumber": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 30
+        },
+        "visitDate": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 30
+        },
+        "marketingPurpose": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "photoDetails": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 250
+        },
+        "photoUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 300
+        },
+        "visitStatus": {
+          "type": "string",
+          "enum": ["scheduled", "in_progress", "completed", "rescheduled"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "clientId",
+        "employeeName",
+        "employeePhone",
+        "storeId",
+        "storeName",
+        "storeAddress",
+        "contactNumber",
+        "visitDate",
+        "marketingPurpose",
+        "photoDetails",
+        "photoUrl",
+        "visitStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/clients/{clientId}": {
+      "schema": { "$ref": "#/entities/Client" },
+      "description": "Client accounts managed in the Click In Solutions Marketing portal."
+    },
+    "/leads/{leadId}": {
+      "schema": { "$ref": "#/entities/Lead" },
+      "description": "Inbound marketing leads associated with a client account."
+    },
+    "/campaigns/{campaignId}": {
+      "schema": { "$ref": "#/entities/Campaign" },
+      "description": "Marketing campaign performance records for analytics."
+    },
+    "/stores/{storeId}": {
+      "schema": { "$ref": "#/entities/StoreLocation" },
+      "description": "Client physical retail store locations grounded via Google Maps."
+    },
+    "/photos/{photoId}": {
+      "schema": { "$ref": "#/entities/StorePhoto" },
+      "description": "Click Photo storefront field captures and merchandising assets."
+    },
+    "/fieldVisits/{visitId}": {
+      "schema": { "$ref": "#/entities/FieldVisit" },
+      "description": "Employee store marketing visits with store contact numbers and updated photo details."
+    }
+  }
+}

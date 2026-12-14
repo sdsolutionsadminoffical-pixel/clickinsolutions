@@ -1,0 +1,6 @@
+{
+  "name": "Click In Solutions Marketing",
+  "description": "Client marketing portal featuring client dashboards, lead generation engines, marketing analytics, Click Photo storefront capture, and store location mapping.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
