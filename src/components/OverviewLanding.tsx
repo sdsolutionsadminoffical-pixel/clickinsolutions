@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { ArrowRight, Camera, CheckCircle2, MapPin } from 'lucide-react';
+import { ArrowRight, BadgeCheck, Camera, CheckCircle2, Mail, MapPin } from 'lucide-react';
 import { ResilientImage } from './ResilientImage';
 import type { PortalSection } from '../types';
 
@@ -92,7 +92,7 @@ export function OverviewLanding({
           <div className="lg:col-span-6 flex flex-col justify-between py-2 space-y-8">
             <div className="space-y-5">
               <p className="text-xs font-medium tracking-wide text-blue-800">
-                Click In Solutions India · Flipkart CLT Partner & Amazon Partner
+                Click In Solutions India · Flipkart CLT Partner & Amazon Partner · Udyam: UDYAM-WB-18-0229765
               </p>
               <h1
                 className="font-bold tracking-tight text-slate-900 leading-[1.08] text-balance"
@@ -226,6 +226,76 @@ export function OverviewLanding({
         </div>
       </section>
 
+      {/* Click In Solutions Locations & Direct Contact */}
+      <section className="max-w-7xl mx-auto px-6 space-y-6">
+        <div className="border-b border-slate-200 pb-5">
+          <p className="text-xs font-medium text-slate-500">Our Locations, Email &amp; Registration</p>
+          <h2 className="mt-1 text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900">
+            Click In Solutions Kolkata Hubs &amp; Partner Desk
+          </h2>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-2">
+            <div className="flex items-center gap-2 text-blue-800 text-xs font-medium">
+              <MapPin className="w-4 h-4" aria-hidden="true" />
+              <span>Branch Location 01</span>
+            </div>
+            <h3 className="text-lg font-semibold text-slate-900">Khierpur, Kolkata</h3>
+            <p className="text-sm text-slate-600 leading-relaxed">
+              Click In Solutions retail &amp; dealer supply hub in Khierpur, Kolkata, West Bengal for
+              refurbished mobiles, second-hand devices, and laptops.
+            </p>
+          </div>
+
+          <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-2">
+            <div className="flex items-center gap-2 text-blue-800 text-xs font-medium">
+              <MapPin className="w-4 h-4" aria-hidden="true" />
+              <span>Branch Location 02</span>
+            </div>
+            <h3 className="text-lg font-semibold text-slate-900">New Asia Market</h3>
+            <p className="text-sm text-slate-600 leading-relaxed">
+              Click In Solutions store &amp; marketplace fulfillment counter at New Asia Market, Kolkata
+              serving laptop dealers, repair stores, and Global iPhone buyers.
+            </p>
+          </div>
+
+          <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-2">
+            <div className="flex items-center gap-2 text-blue-800 text-xs font-medium">
+              <Mail className="w-4 h-4" aria-hidden="true" />
+              <span>Official Email</span>
+            </div>
+            <h3 className="text-base font-semibold text-slate-900">
+              <a
+                href="mailto:company@clickinsolutions.sbs"
+                className="hover:text-blue-800 transition-colors break-all"
+              >
+                company@clickinsolutions.sbs
+              </a>
+            </h3>
+            <p className="text-sm text-slate-600 leading-relaxed">
+              Reach our partner team directly by email for bulk stock quotes, Flipkart CLT Partner
+              onboarding, or Amazon retail supply.
+            </p>
+          </div>
+
+          <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-2">
+            <div className="flex items-center gap-2 text-blue-800 text-xs font-medium">
+              <BadgeCheck className="w-4 h-4" aria-hidden="true" />
+              <span>MSME Udyam Registration</span>
+            </div>
+            <h3 className="text-base font-semibold font-mono text-slate-900 tracking-tight">
+              UDYAM-WB-18-0229765
+            </h3>
+            <p className="text-xs font-mono text-slate-500">UDYAMWB180229765</p>
+            <p className="text-sm text-slate-600 leading-relaxed">
+              Registered Indian MSME enterprise supporting verified wholesale and marketplace
+              partner billing across India.
+            </p>
+          </div>
+        </div>
+      </section>
+
       {/* Dealer & Partner Inquiry Form */}
       <section id="partner-inquiry" className="max-w-7xl mx-auto px-6">
         <div className="bg-white border border-slate-200 rounded-xl p-8">
@@ -235,8 +305,15 @@ export function OverviewLanding({
               Connect as a Laptop, Mobile, or Repair Store Partner
             </h2>
             <p className="text-sm text-slate-600">
-              Share your store details for Flipkart CLT Partner, Amazon supply, second-hand and
-              refurbished mobiles & laptops, or Global iPhones stock.
+              Share your store details or write to{' '}
+              <a
+                href="mailto:company@clickinsolutions.sbs"
+                className="font-medium text-blue-800 hover:underline"
+              >
+                company@clickinsolutions.sbs
+              </a>{' '}
+              for Flipkart CLT Partner, Amazon supply, second-hand and refurbished mobiles &
+              laptops, or Global iPhones stock.
             </p>
           </div>
 
@@ -392,7 +469,16 @@ export function OverviewLanding({
           <span>
             <span className="font-medium text-slate-800">Click In Solutions Marketing India</span>
             <span className="mx-2" aria-hidden="true">·</span>
-            <span>Flipkart CLT Partner · Amazon Partner · Refurbished & Global Devices</span>
+            <span>Khierpur, Kolkata &amp; New Asia Market</span>
+            <span className="mx-2" aria-hidden="true">·</span>
+            <span className="font-mono">Udyam: UDYAM-WB-18-0229765</span>
+            <span className="mx-2" aria-hidden="true">·</span>
+            <a
+              href="mailto:company@clickinsolutions.sbs"
+              className="font-medium text-slate-700 hover:text-blue-800 transition-colors"
+            >
+              company@clickinsolutions.sbs
+            </a>
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-5">
