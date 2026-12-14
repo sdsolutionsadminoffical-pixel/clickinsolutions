@@ -469,7 +469,7 @@ export function OverviewLanding({
           <span>
             <span className="font-medium text-slate-800">Click In Solutions Marketing India</span>
             <span className="mx-2" aria-hidden="true">·</span>
-            <span>Khierpur, Kolkata &amp; New Asia Market</span>
+            <span>15B, Mansatala Row, Kidderpore, New Asia Market, Kolkata, West Bengal 700023</span>
             <span className="mx-2" aria-hidden="true">·</span>
             <span className="font-mono">Udyam: UDYAM-WB-18-0229765</span>
             <span className="mx-2" aria-hidden="true">·</span>
