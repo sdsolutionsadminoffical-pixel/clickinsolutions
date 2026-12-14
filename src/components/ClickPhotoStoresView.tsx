@@ -9,10 +9,6 @@ import {
 } from 'react';
 import {
   APIProvider,
-  Map as GoogleMap,
-  AdvancedMarker,
-  Pin,
-  InfoWindow,
   useMap,
   useMapsLibrary,
 } from '@vis.gl/react-google-maps';
@@ -93,7 +89,6 @@ interface GmpSelectEvent extends Event {
   };
 }
 
-const DEFAULT_CENTER = { lat: 20.5937, lng: 78.9629 };
 const PHOTO_CATEGORIES: PhotoCategory[] = [
   'Storefront',
   'POS Display',
@@ -200,21 +195,11 @@ function PlacesAutocompleteInput({ onPlacePicked }: PlacesAutocompleteInputProps
 }
 
 interface StoreMapControllerProps {
-  stores: StoreLocation[];
-  selectedStore: StoreLocation | null;
-  pendingPlace: DiscoveredPlace | null;
-  searchResults: DiscoveredPlace[];
-  onSelectStore: (store: StoreLocation | null) => void;
   onAddDiscoveredPlace: (place: DiscoveredPlace) => void;
   onSearchResults: (results: DiscoveredPlace[]) => void;
 }
 
 function StoreMapCanvas({
-  stores,
-  selectedStore,
-  pendingPlace,
-  searchResults,
-  onSelectStore,
   onAddDiscoveredPlace,
   onSearchResults,
 }: StoreMapControllerProps) {
@@ -223,13 +208,6 @@ function StoreMapCanvas({
   const [searchQuery, setSearchQuery] = useState('');
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState('');
-  const [activeInfoPlace, setActiveInfoPlace] = useState<DiscoveredPlace | null>(null);
-
-  useEffect(() => {
-    if (!map || !selectedStore) return;
-    map.panTo({ lat: selectedStore.lat, lng: selectedStore.lng });
-    map.setZoom(14);
-  }, [map, selectedStore]);
 
   const handleTextSearch = async (e: FormEvent) => {
     e.preventDefault();
@@ -315,104 +293,6 @@ function StoreMapCanvas({
         </p>
       )}
 
-      <div className="h-[460px] w-full rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
-        <GoogleMap
-          defaultCenter={
-            stores[0] ? { lat: stores[0].lat, lng: stores[0].lng } : DEFAULT_CENTER
-          }
-          defaultZoom={stores[0] ? 12 : 5}
-          mapId="DEMO_MAP_ID"
-          internalUsageAttributionIds={['gmp_mcp_codeassist_v1_aistudio']}
-          gestureHandling="greedy"
-          className="w-full h-full"
-        >
-          {stores.map((store) => (
-            <AdvancedMarker
-              key={store.id}
-              position={{ lat: store.lat, lng: store.lng }}
-              title={store.name}
-              onClick={() => {
-                setActiveInfoPlace(null);
-                onSelectStore(store);
-              }}
-            >
-              <Pin
-                background={selectedStore?.id === store.id ? '#1e40af' : '#0f172a'}
-                borderColor="#ffffff"
-                glyphColor="#ffffff"
-              />
-            </AdvancedMarker>
-          ))}
-
-          {pendingPlace && (
-            <AdvancedMarker
-              position={{ lat: pendingPlace.lat, lng: pendingPlace.lng }}
-              title={pendingPlace.name}
-            >
-              <Pin background="#d97706" borderColor="#ffffff" glyphColor="#ffffff" />
-            </AdvancedMarker>
-          )}
-
-          {searchResults.map((res, idx) => (
-            <AdvancedMarker
-              key={`${res.placeId || res.name}_${idx}`}
-              position={{ lat: res.lat, lng: res.lng }}
-              title={res.name}
-              onClick={() => {
-                onSelectStore(null);
-                setActiveInfoPlace(res);
-              }}
-            >
-              <Pin background="#0284c7" borderColor="#ffffff" glyphColor="#ffffff" />
-            </AdvancedMarker>
-          ))}
-
-          {selectedStore && (
-            <InfoWindow
-              position={{ lat: selectedStore.lat, lng: selectedStore.lng }}
-              onCloseClick={() => onSelectStore(null)}
-            >
-              <div className="p-1 max-w-[220px] space-y-1">
-                <p className="text-sm font-semibold text-slate-900">
-                  {selectedStore.name}
-                </p>
-                <p className="text-xs text-slate-600">{selectedStore.formattedAddress}</p>
-                {selectedStore.activeCampaign && (
-                  <p className="text-xs font-medium text-blue-800">
-                    Campaign: {selectedStore.activeCampaign}
-                  </p>
-                )}
-              </div>
-            </InfoWindow>
-          )}
-
-          {activeInfoPlace && (
-            <InfoWindow
-              position={{ lat: activeInfoPlace.lat, lng: activeInfoPlace.lng }}
-              onCloseClick={() => setActiveInfoPlace(null)}
-            >
-              <div className="p-1 max-w-[220px] space-y-2">
-                <p className="text-sm font-semibold text-slate-900">
-                  {activeInfoPlace.name}
-                </p>
-                <p className="text-xs text-slate-600">
-                  {activeInfoPlace.formattedAddress}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onAddDiscoveredPlace(activeInfoPlace);
-                    setActiveInfoPlace(null);
-                  }}
-                  className="px-2.5 py-1 text-xs font-medium text-white bg-blue-800 rounded-md hover:bg-blue-900"
-                >
-                  Select to Save Store
-                </button>
-              </div>
-            </InfoWindow>
-          )}
-        </GoogleMap>
-      </div>
     </div>
   );
 }
@@ -668,18 +548,6 @@ export function ClickPhotoStoresView({
           <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg">
             <button
               type="button"
-              onClick={() => setActiveTab('stores')}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
-                activeTab === 'stores'
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <MapPin className="w-3.5 h-3.5" aria-hidden="true" />
-              Store Locations ({clientStores.length})
-            </button>
-            <button
-              type="button"
               onClick={() => setActiveTab('photo')}
               className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
                 activeTab === 'photo'
@@ -705,11 +573,6 @@ export function ClickPhotoStoresView({
             {mapsApiKey ? (
               <APIProvider apiKey={mapsApiKey} language="en" region="IN">
                 <StoreMapCanvas
-                  stores={clientStores}
-                  selectedStore={selectedStore}
-                  pendingPlace={pendingPlace}
-                  searchResults={searchResults}
-                  onSelectStore={setSelectedStore}
                   onAddDiscoveredPlace={setPendingPlace}
                   onSearchResults={setSearchResults}
                 />
