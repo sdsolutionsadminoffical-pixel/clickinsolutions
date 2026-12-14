@@ -241,9 +241,9 @@ export function OverviewLanding({
               <MapPin className="w-4 h-4" aria-hidden="true" />
               <span>Branch Location 01</span>
             </div>
-            <h3 className="text-lg font-semibold text-slate-900">Khierpur, Kolkata</h3>
+            <h3 className="text-lg font-semibold text-slate-900">Kidderpore, Kolkata</h3>
             <p className="text-sm text-slate-600 leading-relaxed">
-              Click In Solutions retail &amp; dealer supply hub in Khierpur, Kolkata, West Bengal for
+              Click In Solutions retail &amp; dealer supply hub in Kidderpore, Kolkata, West Bengal for
               refurbished mobiles, second-hand devices, and laptops.
             </p>
           </div>
@@ -459,7 +459,7 @@ export function OverviewLanding({
 
       {/* Quiet Footer */}
       <footer className="max-w-7xl mx-auto px-6 pt-10 border-t border-slate-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-slate-500">
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3 text-xs leading-[14px] text-center font-normal">
           <img
             src="/assets/aistudio/Gemini_Generated_Image_2ogc7r2ogc7r2ogc_531d8255.png"
             alt="Click In Solutions"
