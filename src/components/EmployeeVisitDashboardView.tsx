@@ -7,8 +7,6 @@ import type {
 } from '../types';
 
 interface EmployeeVisitDashboardViewProps {
-  isSignedIn: boolean;
-  onSignIn: () => void;
   clients: ClientAccount[];
   selectedClientId: string;
   onSelectClient: (id: string) => void;

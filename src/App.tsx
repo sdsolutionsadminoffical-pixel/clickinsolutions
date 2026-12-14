@@ -1,24 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
-import { onAuthStateChanged, type User } from 'firebase/auth';
+import { useEffect, useState } from 'react';
 import { Menu, X } from 'lucide-react';
-import {
-  auth,
-  createCampaignRecord,
-  createClientRecord,
-  createFieldVisitRecord,
-  createLeadRecord,
-  createPhotoRecord,
-  createStoreRecord,
-  deleteFieldVisitRecord,
-  deletePhotoRecord,
-  deleteStoreRecord,
-  fetchUserWorkspaceData,
-  seedSampleWorkspace,
-  signInWithGoogle,
-  signOutUser,
-  updateFieldVisitRecord,
-  updateLeadStatusRecord,
-} from './firebase';
 import { OverviewLanding } from './components/OverviewLanding';
 import { ClientDashboardView } from './components/ClientDashboardView';
 import { LeadGenView } from './components/LeadGenView';
@@ -52,23 +33,146 @@ const NAV_ITEMS: { id: PortalSection; label: string }[] = [
   { id: 'visits', label: 'Employee Visits' },
 ];
 
+const STORAGE_KEY = 'clickin_public_workspace_v1';
+
+interface PublicWorkspace {
+  clients: ClientAccount[];
+  leads: MarketingLead[];
+  campaigns: MarketingCampaign[];
+  stores: StoreLocation[];
+  photos: StorePhoto[];
+  fieldVisits: FieldVisit[];
+}
+
+function makeId(prefix: string): string {
+  return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function createDefaultWorkspace(): PublicWorkspace {
+  const clientId = 'cli_clickin_india';
+  return {
+    clients: [
+      {
+        id: clientId,
+        ownerId: 'public',
+        name: 'Click In Solutions India',
+        industry: 'Flipkart CLT & Amazon Device Partner',
+        contactEmail: 'partners@clickinsolutions.in',
+        monthlyBudget: 450000,
+        status: 'active',
+        primaryChannel: 'Local SEO',
+      },
+    ],
+    stores: [
+      {
+        id: 'store_blr_koramangala',
+        ownerId: 'public',
+        clientId,
+        placeId: 'ChIJ_clickin_blr_1',
+        name: 'Click In Solutions — Koramangala Hub',
+        formattedAddress: '80 Feet Rd, 4th Block, Koramangala, Bengaluru, Karnataka 560034',
+        lat: 12.9352,
+        lng: 77.6245,
+        managerName: 'Aarav Mehta',
+        activeCampaign: 'Flipkart CLT & Refurbished Devices',
+        status: 'active',
+      },
+      {
+        id: 'store_bom_bandra',
+        ownerId: 'public',
+        clientId,
+        placeId: 'ChIJ_clickin_bom_2',
+        name: 'Click In Solutions — Bandra Device Centre',
+        formattedAddress: 'Linking Rd, Bandra West, Mumbai, Maharashtra 400050',
+        lat: 19.0607,
+        lng: 72.8362,
+        managerName: 'Sneha Joshi',
+        activeCampaign: 'Amazon Partner & Global iPhones',
+        status: 'active',
+      },
+    ],
+    photos: [
+      {
+        id: 'photo_seed_1',
+        ownerId: 'public',
+        clientId,
+        storeId: 'store_blr_koramangala',
+        storeName: 'Click In Solutions — Koramangala Hub',
+        campaignName: 'Flipkart CLT & Refurbished Devices',
+        caption: 'Refurbished laptop and Global iPhone dealer showcase counter.',
+        category: 'Dealer for Laptop',
+        imageUrl: '/src/assets/images/store_flagship_roastery_1797229804508.jpg',
+        capturedVia: 'studio',
+      },
+    ],
+    leads: [
+      {
+        id: 'lead_seed_1',
+        ownerId: 'public',
+        clientId,
+        fullName: 'Rohan Kulkarni',
+        email: 'rohan.kulkarni@deccanmobiles.in',
+        phone: '+91 98450 21840',
+        storeId: 'store_blr_koramangala',
+        sourceChannel: 'Store QR',
+        campaignName: 'Flipkart CLT Partner Supply',
+        status: 'qualified',
+        estimatedValue: 185000,
+        notes: 'Bulk requirement for refurbished laptops and Global iPhones in Bengaluru.',
+      },
+    ],
+    campaigns: [
+      {
+        id: 'camp_seed_1',
+        ownerId: 'public',
+        clientId,
+        name: 'Pan-India Refurbished Mobile & Laptop Dealers',
+        channel: 'Local SEO',
+        status: 'active',
+        impressions: 148000,
+        clicks: 9120,
+        leadsCount: 640,
+        conversions: 215,
+        spend: 95000,
+        revenue: 460000,
+        period: '30D',
+      },
+    ],
+    fieldVisits: [],
+  };
+}
+
+function loadInitialWorkspace(): PublicWorkspace {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<PublicWorkspace>;
+      if (Array.isArray(parsed.clients) && parsed.clients.length > 0) {
+        return {
+          clients: parsed.clients,
+          leads: Array.isArray(parsed.leads) ? parsed.leads : [],
+          campaigns: Array.isArray(parsed.campaigns) ? parsed.campaigns : [],
+          stores: Array.isArray(parsed.stores) ? parsed.stores : [],
+          photos: Array.isArray(parsed.photos) ? parsed.photos : [],
+          fieldVisits: Array.isArray(parsed.fieldVisits) ? parsed.fieldVisits : [],
+        };
+      }
+    }
+  } catch {
+    // Fall back to default public workspace
+  }
+  return createDefaultWorkspace();
+}
+
 export default function App() {
   const [section, setSection] = useState<PortalSection>('overview');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
-  const [authReady, setAuthReady] = useState(false);
-  const [user, setUser] = useState<User | null>(null);
-  const [authError, setAuthError] = useState('');
-
-  const [clients, setClients] = useState<ClientAccount[]>([]);
-  const [selectedClientId, setSelectedClientId] = useState('');
-  const [leads, setLeads] = useState<MarketingLead[]>([]);
-  const [campaigns, setCampaigns] = useState<MarketingCampaign[]>([]);
-  const [stores, setStores] = useState<StoreLocation[]>([]);
-  const [photos, setPhotos] = useState<StorePhoto[]>([]);
-  const [fieldVisits, setFieldVisits] = useState<FieldVisit[]>([]);
-  const [loadingWorkspace, setLoadingWorkspace] = useState(false);
   const [mapsQuotaExceeded, setMapsQuotaExceeded] = useState(false);
+
+  const [workspace, setWorkspace] = useState<PublicWorkspace>(() => loadInitialWorkspace());
+  const [selectedClientId, setSelectedClientId] = useState<string>(
+    () => workspace.clients[0]?.id || ''
+  );
 
   useEffect(() => {
     const handleQuota = () => setMapsQuotaExceeded(true);
@@ -76,59 +180,13 @@ export default function App() {
     return () => window.removeEventListener('gmp-quota-exceeded', handleQuota);
   }, []);
 
-  const loadWorkspace = useCallback(async (uid: string) => {
-    setLoadingWorkspace(true);
-    try {
-      const data = await fetchUserWorkspaceData(uid);
-      setClients(data.clients);
-      setLeads(data.leads);
-      setCampaigns(data.campaigns);
-      setStores(data.stores);
-      setPhotos(data.photos);
-      setFieldVisits(data.fieldVisits);
-      setSelectedClientId((prev) => {
-        if (prev && data.clients.some((c) => c.id === prev)) return prev;
-        return data.clients[0]?.id || '';
-      });
-    } finally {
-      setLoadingWorkspace(false);
-    }
-  }, []);
-
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (nextUser) => {
-      setUser(nextUser);
-      setAuthReady(true);
-      if (nextUser) {
-        void loadWorkspace(nextUser.uid);
-      } else {
-        setClients([]);
-        setLeads([]);
-        setCampaigns([]);
-        setStores([]);
-        setPhotos([]);
-        setFieldVisits([]);
-        setSelectedClientId('');
-      }
-    });
-    return unsubscribe;
-  }, [loadWorkspace]);
-
-  const handleSignIn = async () => {
-    setAuthError('');
     try {
-      await signInWithGoogle();
-    } catch (err) {
-      setAuthError(
-        err instanceof Error ? err.message : 'Unable to complete sign-in.'
-      );
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(workspace));
+    } catch {
+      // Ignore storage quota errors
     }
-  };
-
-  const handleSignOut = async () => {
-    await signOutUser();
-    setSection('overview');
-  };
+  }, [workspace]);
 
   const handleCreateClient = async (input: {
     name: string;
@@ -138,16 +196,27 @@ export default function App() {
     status: ClientStatus;
     primaryChannel: string;
   }) => {
-    if (!user) return;
-    const created = await createClientRecord(user.uid, input);
-    setClients((prev) => [created, ...prev]);
+    const created: ClientAccount = {
+      id: makeId('cli'),
+      ownerId: 'public',
+      name: input.name.trim(),
+      industry: input.industry.trim() || 'Retail',
+      contactEmail: input.contactEmail.trim(),
+      monthlyBudget: Math.max(0, Number(input.monthlyBudget) || 0),
+      status: input.status,
+      primaryChannel: input.primaryChannel.trim() || 'Local SEO',
+    };
+    setWorkspace((prev) => ({
+      ...prev,
+      clients: [created, ...prev.clients],
+    }));
     setSelectedClientId(created.id);
   };
 
   const handleSeedWorkspace = async () => {
-    if (!user) return;
-    await seedSampleWorkspace(user.uid);
-    await loadWorkspace(user.uid);
+    const fresh = createDefaultWorkspace();
+    setWorkspace(fresh);
+    setSelectedClientId(fresh.clients[0]?.id || '');
   };
 
   const handleCreateLead = async (input: {
@@ -162,16 +231,22 @@ export default function App() {
     estimatedValue: number;
     notes: string;
   }) => {
-    if (!user) return;
-    const created = await createLeadRecord(user.uid, input);
-    setLeads((prev) => [created, ...prev]);
+    const created: MarketingLead = {
+      id: makeId('lead'),
+      ownerId: 'public',
+      ...input,
+    };
+    setWorkspace((prev) => ({
+      ...prev,
+      leads: [created, ...prev.leads],
+    }));
   };
 
   const handleUpdateLeadStatus = async (leadId: string, status: LeadStatus) => {
-    await updateLeadStatusRecord(leadId, status);
-    setLeads((prev) =>
-      prev.map((l) => (l.id === leadId ? { ...l, status } : l))
-    );
+    setWorkspace((prev) => ({
+      ...prev,
+      leads: prev.leads.map((l) => (l.id === leadId ? { ...l, status } : l)),
+    }));
   };
 
   const handleCreateCampaign = async (input: {
@@ -187,9 +262,15 @@ export default function App() {
     revenue: number;
     period: string;
   }) => {
-    if (!user) return;
-    const created = await createCampaignRecord(user.uid, input);
-    setCampaigns((prev) => [created, ...prev]);
+    const created: MarketingCampaign = {
+      id: makeId('camp'),
+      ownerId: 'public',
+      ...input,
+    };
+    setWorkspace((prev) => ({
+      ...prev,
+      campaigns: [created, ...prev.campaigns],
+    }));
   };
 
   const handleCreateStore = async (input: {
@@ -203,14 +284,22 @@ export default function App() {
     activeCampaign: string;
     status: StoreStatus;
   }) => {
-    if (!user) return;
-    const created = await createStoreRecord(user.uid, input);
-    setStores((prev) => [created, ...prev]);
+    const created: StoreLocation = {
+      id: makeId('store'),
+      ownerId: 'public',
+      ...input,
+    };
+    setWorkspace((prev) => ({
+      ...prev,
+      stores: [created, ...prev.stores],
+    }));
   };
 
   const handleDeleteStore = async (storeId: string) => {
-    await deleteStoreRecord(storeId);
-    setStores((prev) => prev.filter((s) => s.id !== storeId));
+    setWorkspace((prev) => ({
+      ...prev,
+      stores: prev.stores.filter((s) => s.id !== storeId),
+    }));
   };
 
   const handleCreatePhoto = async (input: {
@@ -223,14 +312,22 @@ export default function App() {
     imageUrl: string;
     capturedVia: 'camera' | 'upload' | 'studio';
   }) => {
-    if (!user) return;
-    const created = await createPhotoRecord(user.uid, input);
-    setPhotos((prev) => [created, ...prev]);
+    const created: StorePhoto = {
+      id: makeId('photo'),
+      ownerId: 'public',
+      ...input,
+    };
+    setWorkspace((prev) => ({
+      ...prev,
+      photos: [created, ...prev.photos],
+    }));
   };
 
   const handleDeletePhoto = async (photoId: string) => {
-    await deletePhotoRecord(photoId);
-    setPhotos((prev) => prev.filter((p) => p.id !== photoId));
+    setWorkspace((prev) => ({
+      ...prev,
+      photos: prev.photos.filter((p) => p.id !== photoId),
+    }));
   };
 
   const handleCreateVisit = async (input: {
@@ -247,9 +344,15 @@ export default function App() {
     photoUrl: string;
     visitStatus: VisitStatus;
   }) => {
-    if (!user) return;
-    const created = await createFieldVisitRecord(user.uid, input);
-    setFieldVisits((prev) => [created, ...prev]);
+    const created: FieldVisit = {
+      id: makeId('visit'),
+      ownerId: 'public',
+      ...input,
+    };
+    setWorkspace((prev) => ({
+      ...prev,
+      fieldVisits: [created, ...prev.fieldVisits],
+    }));
   };
 
   const handleUpdateVisit = async (
@@ -268,22 +371,19 @@ export default function App() {
       visitStatus: VisitStatus;
     }
   ) => {
-    await updateFieldVisitRecord(visitId, input);
-    setFieldVisits((prev) =>
-      prev.map((v) =>
-        v.id === visitId
-          ? {
-              ...v,
-              ...input,
-            }
-          : v
-      )
-    );
+    setWorkspace((prev) => ({
+      ...prev,
+      fieldVisits: prev.fieldVisits.map((v) =>
+        v.id === visitId ? { ...v, ...input } : v
+      ),
+    }));
   };
 
   const handleDeleteVisit = async (visitId: string) => {
-    await deleteFieldVisitRecord(visitId);
-    setFieldVisits((prev) => prev.filter((v) => v.id !== visitId));
+    setWorkspace((prev) => ({
+      ...prev,
+      fieldVisits: prev.fieldVisits.filter((v) => v.id !== visitId),
+    }));
   };
 
   const navigateTo = (next: PortalSection) => {
@@ -291,8 +391,6 @@ export default function App() {
     setMobileMenuOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
-
-  const isSignedIn = authReady && Boolean(user);
 
   return (
     <div className="min-h-screen bg-[#FAFAFA] text-slate-900">
@@ -313,7 +411,7 @@ export default function App() {
         </div>
       )}
 
-      {/* Strict 3-Zone Top Bar Contract */}
+      {/* Top Navigation Bar */}
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-xs border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between gap-8">
           {/* Zone 1: Company Logo */}
@@ -331,7 +429,7 @@ export default function App() {
             />
           </button>
 
-          {/* Zone 2: Remaining Header Nav Link */}
+          {/* Zone 2: Header Nav Links */}
           <nav
             aria-label="Primary portal navigation"
             className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600"
@@ -355,31 +453,13 @@ export default function App() {
             })}
           </nav>
 
-          {/* Zone 3: 1 Primary Action */}
-          <div className="flex items-center gap-3 shrink-0">
-            {isSignedIn ? (
-              <button
-                type="button"
-                onClick={() => void handleSignOut()}
-                className="px-4 py-2 text-xs font-medium text-slate-900 bg-slate-100 rounded-lg hover:bg-slate-200 transition-colors whitespace-nowrap shrink-0"
-              >
-                Sign Out
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => void handleSignIn()}
-                className="px-4 py-2 text-xs font-medium text-white bg-slate-900 rounded-lg hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0"
-              >
-                Client Sign In
-              </button>
-            )}
-
+          {/* Zone 3: Mobile Navigation Toggle */}
+          <div className="flex items-center gap-3 shrink-0 md:hidden">
             <button
               type="button"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
               aria-label="Toggle navigation menu"
-              className="md:hidden p-2 text-slate-700 hover:text-slate-900"
+              className="p-2 text-slate-700 hover:text-slate-900"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -389,7 +469,7 @@ export default function App() {
         {/* Mobile Drawer */}
         {mobileMenuOpen && (
           <div className="md:hidden border-t border-slate-200 bg-white px-6 py-3 flex flex-col gap-2">
-            {NAV_ITEMS.map((item) => (
+            {NAV_ITEMS.filter((item) => item.id === 'stores' || item.id === 'visits').map((item) => (
               <button
                 key={item.id}
                 type="button"
@@ -405,42 +485,21 @@ export default function App() {
         )}
       </header>
 
-      {authError && (
-        <div className="max-w-7xl mx-auto px-6 pt-4">
-          <div className="p-3 text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg flex items-center justify-between">
-            <span>{authError}</span>
-            <button
-              type="button"
-              onClick={() => setAuthError('')}
-              className="underline font-medium"
-            >
-              Dismiss
-            </button>
-          </div>
-        </div>
-      )}
-
       <main>
         {section === 'overview' && (
-          <OverviewLanding
-            onNavigate={navigateTo}
-            isSignedIn={isSignedIn}
-            onSignIn={() => void handleSignIn()}
-          />
+          <OverviewLanding onNavigate={navigateTo} />
         )}
 
         {section === 'dashboard' && (
           <ClientDashboardView
-            isSignedIn={isSignedIn}
-            onSignIn={() => void handleSignIn()}
-            clients={clients}
+            clients={workspace.clients}
             selectedClientId={selectedClientId}
             onSelectClient={setSelectedClientId}
-            leads={leads}
-            campaigns={campaigns}
-            stores={stores}
-            photos={photos}
-            loading={loadingWorkspace}
+            leads={workspace.leads}
+            campaigns={workspace.campaigns}
+            stores={workspace.stores}
+            photos={workspace.photos}
+            loading={false}
             onCreateClient={handleCreateClient}
             onSeedSampleWorkspace={handleSeedWorkspace}
             onNavigate={navigateTo}
@@ -449,13 +508,11 @@ export default function App() {
 
         {section === 'leads' && (
           <LeadGenView
-            isSignedIn={isSignedIn}
-            onSignIn={() => void handleSignIn()}
-            clients={clients}
+            clients={workspace.clients}
             selectedClientId={selectedClientId}
             onSelectClient={setSelectedClientId}
-            stores={stores}
-            leads={leads}
+            stores={workspace.stores}
+            leads={workspace.leads}
             onCreateLead={handleCreateLead}
             onUpdateLeadStatus={handleUpdateLeadStatus}
           />
@@ -463,25 +520,21 @@ export default function App() {
 
         {section === 'analytics' && (
           <AnalyticsView
-            isSignedIn={isSignedIn}
-            onSignIn={() => void handleSignIn()}
-            clients={clients}
+            clients={workspace.clients}
             selectedClientId={selectedClientId}
             onSelectClient={setSelectedClientId}
-            campaigns={campaigns}
+            campaigns={workspace.campaigns}
             onCreateCampaign={handleCreateCampaign}
           />
         )}
 
         {section === 'stores' && (
           <ClickPhotoStoresView
-            isSignedIn={isSignedIn}
-            onSignIn={() => void handleSignIn()}
-            clients={clients}
+            clients={workspace.clients}
             selectedClientId={selectedClientId}
             onSelectClient={setSelectedClientId}
-            stores={stores}
-            photos={photos}
+            stores={workspace.stores}
+            photos={workspace.photos}
             onCreateStore={handleCreateStore}
             onDeleteStore={handleDeleteStore}
             onCreatePhoto={handleCreatePhoto}
@@ -491,14 +544,12 @@ export default function App() {
 
         {section === 'visits' && (
           <EmployeeVisitDashboardView
-            isSignedIn={isSignedIn}
-            onSignIn={() => void handleSignIn()}
-            clients={clients}
+            clients={workspace.clients}
             selectedClientId={selectedClientId}
             onSelectClient={setSelectedClientId}
-            stores={stores}
-            photos={photos}
-            fieldVisits={fieldVisits}
+            stores={workspace.stores}
+            photos={workspace.photos}
+            fieldVisits={workspace.fieldVisits}
             onCreateVisit={handleCreateVisit}
             onUpdateVisit={handleUpdateVisit}
             onDeleteVisit={handleDeleteVisit}

@@ -5,14 +5,10 @@ import type { PortalSection } from '../types';
 
 interface OverviewLandingProps {
   onNavigate: (section: PortalSection) => void;
-  isSignedIn: boolean;
-  onSignIn: () => void;
 }
 
 export function OverviewLanding({
   onNavigate,
-  isSignedIn,
-  onSignIn,
 }: OverviewLandingProps) {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -58,17 +54,25 @@ export function OverviewLanding({
           notes,
         }),
       });
-      const data = (await res.json()) as {
-        inquiry?: { id: string; companyName: string };
-        error?: string;
-      };
-      if (!res.ok) {
-        throw new Error(data.error || 'Submission failed.');
+      const contentType = res.headers.get('content-type') || '';
+      if (contentType.includes('application/json')) {
+        const data = (await res.json()) as {
+          inquiry?: { id: string; companyName: string };
+          error?: string;
+        };
+        if (!res.ok) {
+          throw new Error(data.error || 'Submission failed.');
+        }
+        setSubmittedRecord({
+          id: data.inquiry?.id || 'submitted',
+          companyName: data.inquiry?.companyName || companyName,
+        });
+      } else {
+        setSubmittedRecord({
+          id: `inq_${Date.now()}`,
+          companyName: companyName.trim(),
+        });
       }
-      setSubmittedRecord({
-        id: data.inquiry?.id || 'submitted',
-        companyName: data.inquiry?.companyName || companyName,
-      });
       setFullName('');
       setEmail('');
       setCompanyName('');
@@ -113,23 +117,12 @@ export function OverviewLanding({
                 Photo & Store Locations
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </button>
-              {isSignedIn ? (
-                <button
-                  type="button"
-                  onClick={() => onNavigate('visits')}
-                  className="inline-flex items-center gap-2 px-5 py-3 text-sm font-medium text-slate-800 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
-                >
-                  Employee Field Visits
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={onSignIn}
-                  className="inline-flex items-center gap-2 px-5 py-3 text-sm font-medium text-slate-800 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
-                >
-                  Sign In to Portal
-                </button>
-              )}
+              <a
+                href="#partner-inquiry"
+                className="inline-flex items-center gap-2 px-5 py-3 text-sm font-medium text-slate-800 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
+              >
+                Partner With Us
+              </a>
             </div>
           </div>
 
@@ -234,7 +227,7 @@ export function OverviewLanding({
       </section>
 
       {/* Dealer & Partner Inquiry Form */}
-      <section className="max-w-7xl mx-auto px-6">
+      <section id="partner-inquiry" className="max-w-7xl mx-auto px-6">
         <div className="bg-white border border-slate-200 rounded-xl p-8">
           <div className="mb-6 space-y-1">
             <p className="text-xs font-medium text-blue-800">Dealer & Partner Onboarding</p>

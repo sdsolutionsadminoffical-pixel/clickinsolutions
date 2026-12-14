@@ -21,8 +21,6 @@ import type {
 } from '../types';
 
 interface ClientDashboardViewProps {
-  isSignedIn: boolean;
-  onSignIn: () => void;
   clients: ClientAccount[];
   selectedClientId: string;
   onSelectClient: (clientId: string) => void;
@@ -57,8 +55,6 @@ function StatusLabel({ status }: { status: ClientStatus | string }) {
 }
 
 export function ClientDashboardView({
-  isSignedIn,
-  onSignIn,
   clients,
   selectedClientId,
   onSelectClient,
@@ -81,30 +77,6 @@ export function ClientDashboardView({
   const [saving, setSaving] = useState(false);
   const [seeding, setSeeding] = useState(false);
   const [error, setError] = useState('');
-
-  if (!isSignedIn) {
-    return (
-      <section className="max-w-5xl mx-auto px-6 py-16">
-        <div className="bg-white border border-slate-200 rounded-xl p-10 text-center space-y-5">
-          <Building2 className="w-8 h-8 text-blue-800 mx-auto" aria-hidden="true" />
-          <h1 className="text-2xl font-semibold text-slate-900">
-            Sign in to access your Client Dashboards
-          </h1>
-          <p className="text-sm text-slate-600 max-w-lg mx-auto leading-relaxed">
-            Authenticate with your Google account to manage client retainers, view real-time
-            lead pipelines, log storefront Click Photos, and map client retail locations.
-          </p>
-          <button
-            type="button"
-            onClick={onSignIn}
-            className="px-5 py-2.5 text-sm font-medium text-white bg-blue-800 rounded-lg hover:bg-blue-900 transition-colors"
-          >
-            Sign In with Google
-          </button>
-        </div>
-      </section>
-    );
-  }
 
   const activeClient =
     clients.find((c) => c.id === selectedClientId) || clients[0] || null;

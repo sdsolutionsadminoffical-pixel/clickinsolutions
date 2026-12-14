@@ -8,8 +8,6 @@ import type {
 } from '../types';
 
 interface AnalyticsViewProps {
-  isSignedIn: boolean;
-  onSignIn: () => void;
   clients: ClientAccount[];
   selectedClientId: string;
   onSelectClient: (id: string) => void;
@@ -38,8 +36,6 @@ const CHANNELS: CampaignChannel[] = [
 ];
 
 export function AnalyticsView({
-  isSignedIn,
-  onSignIn,
   clients,
   selectedClientId,
   onSelectClient,
@@ -150,30 +146,6 @@ export function AnalyticsView({
       setSaving(false);
     }
   };
-
-  if (!isSignedIn) {
-    return (
-      <section className="max-w-5xl mx-auto px-6 py-16">
-        <div className="bg-white border border-slate-200 rounded-xl p-10 text-center space-y-5">
-          <TrendingUp className="w-8 h-8 text-blue-800 mx-auto" aria-hidden="true" />
-          <h1 className="text-2xl font-semibold text-slate-900">
-            Sign in to view Marketing Analytics
-          </h1>
-          <p className="text-sm text-slate-600 max-w-lg mx-auto">
-            Analyze Paid Search, Local SEO, Social Ads, and Store QR attribution with
-            tabular cost-per-lead and ROAS tracking.
-          </p>
-          <button
-            type="button"
-            onClick={onSignIn}
-            className="px-5 py-2.5 text-sm font-medium text-white bg-blue-800 rounded-lg hover:bg-blue-900 transition-colors"
-          >
-            Sign In with Google
-          </button>
-        </div>
-      </section>
-    );
-  }
 
   return (
     <div className="max-w-7xl mx-auto px-6 py-10 space-y-8">

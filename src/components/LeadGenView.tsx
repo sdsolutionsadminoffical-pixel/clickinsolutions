@@ -9,8 +9,6 @@ import type {
 } from '../types';
 
 interface LeadGenViewProps {
-  isSignedIn: boolean;
-  onSignIn: () => void;
   clients: ClientAccount[];
   selectedClientId: string;
   onSelectClient: (id: string) => void;
@@ -47,8 +45,6 @@ function LeadStatusText({ status }: { status: LeadStatus }) {
 }
 
 export function LeadGenView({
-  isSignedIn,
-  onSignIn,
   clients,
   selectedClientId,
   onSelectClient,
@@ -154,29 +150,6 @@ export function LeadGenView({
     a.click();
     URL.revokeObjectURL(url);
   };
-
-  if (!isSignedIn) {
-    return (
-      <section className="max-w-5xl mx-auto px-6 py-16">
-        <div className="bg-white border border-slate-200 rounded-xl p-10 text-center space-y-5">
-          <h1 className="text-2xl font-semibold text-slate-900">
-            Sign in to access Lead Generation Tools
-          </h1>
-          <p className="text-sm text-slate-600 max-w-lg mx-auto">
-            Capture store-attributed leads, route inquiries to local retail teams, and export
-            pipeline CSV reports with your Google workspace account.
-          </p>
-          <button
-            type="button"
-            onClick={onSignIn}
-            className="px-5 py-2.5 text-sm font-medium text-white bg-blue-800 rounded-lg hover:bg-blue-900 transition-colors"
-          >
-            Sign In with Google
-          </button>
-        </div>
-      </section>
-    );
-  }
 
   return (
     <div className="max-w-7xl mx-auto px-6 py-10 space-y-8">

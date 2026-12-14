@@ -35,8 +35,6 @@ import type {
 } from '../types';
 
 interface ClickPhotoStoresViewProps {
-  isSignedIn: boolean;
-  onSignIn: () => void;
   clients: ClientAccount[];
   selectedClientId: string;
   onSelectClient: (id: string) => void;
@@ -420,8 +418,6 @@ function StoreMapCanvas({
 }
 
 export function ClickPhotoStoresView({
-  isSignedIn,
-  onSignIn,
   clients,
   selectedClientId,
   onSelectClient,
@@ -589,14 +585,25 @@ export function ClickPhotoStoresView({
     setPhotoNotice('');
     setCameraError('');
     try {
-      const uploadRes = await fetch('/api/photos', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ dataUrl: capturedDataUrl }),
-      });
-      const uploadData = (await uploadRes.json()) as { url?: string; error?: string };
-      if (!uploadRes.ok || !uploadData.url) {
-        throw new Error(uploadData.error || 'Failed to upload photo.');
+      let imageUrl = capturedDataUrl;
+      try {
+        const uploadRes = await fetch('/api/photos', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ dataUrl: capturedDataUrl }),
+        });
+        const contentType = uploadRes.headers.get('content-type') || '';
+        if (contentType.includes('application/json')) {
+          const uploadData = (await uploadRes.json()) as { url?: string; error?: string };
+          if (!uploadRes.ok || !uploadData.url) {
+            throw new Error(uploadData.error || 'Failed to upload photo.');
+          }
+          imageUrl = uploadData.url;
+        }
+      } catch (uploadErr) {
+        if (uploadErr instanceof Error && uploadErr.message !== 'Failed to fetch') {
+          throw uploadErr;
+        }
       }
 
       const linkedStore = clientStores.find((s) => s.id === photoStoreId);
@@ -607,7 +614,7 @@ export function ClickPhotoStoresView({
         campaignName: photoCampaign.trim() || 'Storefront Visual Audit',
         caption: photoCaption.trim() || `${photoCategory} field capture`,
         category: photoCategory,
-        imageUrl: uploadData.url,
+        imageUrl,
         capturedVia: captureMethod,
       });
 
@@ -625,33 +632,6 @@ export function ClickPhotoStoresView({
     if (photoFilterCategory === 'ALL') return clientPhotos;
     return clientPhotos.filter((p) => p.category === photoFilterCategory);
   }, [clientPhotos, photoFilterCategory]);
-
-  if (!isSignedIn) {
-    return (
-      <section className="max-w-5xl mx-auto px-6 py-16">
-        <div className="bg-white border border-slate-200 rounded-xl p-10 text-center space-y-5">
-          <div className="flex items-center justify-center gap-3 text-blue-800">
-            <Camera className="w-7 h-7" aria-hidden="true" />
-            <MapPin className="w-7 h-7" aria-hidden="true" />
-          </div>
-          <h1 className="text-2xl font-semibold text-slate-900">
-            Sign in for Click Photo & Client Store Locations
-          </h1>
-          <p className="text-sm text-slate-600 max-w-lg mx-auto">
-            Capture live storefront display photos using your device camera and pin verified
-            client store locations on an interactive Google Map.
-          </p>
-          <button
-            type="button"
-            onClick={onSignIn}
-            className="px-5 py-2.5 text-sm font-medium text-white bg-blue-800 rounded-lg hover:bg-blue-900 transition-colors"
-          >
-            Sign In with Google
-          </button>
-        </div>
-      </section>
-    );
-  }
 
   return (
     <div className="max-w-7xl mx-auto px-6 py-10 space-y-8">
@@ -741,8 +721,9 @@ export function ClickPhotoStoresView({
                   Google Maps API key not configured
                 </p>
                 <p className="text-xs text-slate-500 max-w-md">
-                  Enable Google Maps Platform in AI Studio settings to render interactive
-                  client store pins and Places search.
+                  Set <code className="font-mono">VITE_GOOGLE_MAPS_API_KEY</code> in your Netlify
+                  site environment variables (or AI Studio settings) and redeploy to render
+                  interactive store pins and Places search.
                 </p>
               </div>
             )}
